@@ -1,6 +1,6 @@
 package com.mse.expensesplit.ui.screens
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,21 +8,21 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.ui.window.Dialog
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +31,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.mse.expensesplit.data.Group
 import com.mse.expensesplit.data.GroupStore
 import com.mse.expensesplit.ui.components.PrimaryButton
@@ -44,6 +47,9 @@ import com.mse.expensesplit.ui.theme.ExpenseSplitTheme
  * Home screen: list of groups. A group is a trip, flat-share, or any
  * set of people splitting expenses together. Tap a row to open it,
  * tap + to create a new group.
+ *
+ * The reference frames for this screen are left-to-right even though the
+ * title is Persian, so layout direction stays LTR here.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,12 +60,23 @@ fun HomeScreen(
     var showCreateDialog by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(title = { Text("گروه‌ها") })
+            TopAppBar(
+                title = { Text("گروه‌ها") },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface
+                )
+            )
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { showCreateDialog = true }
+                onClick = { showCreateDialog = true },
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                elevation = FloatingActionButtonDefaults.elevation()
             ) {
                 Icon(Icons.Filled.Add, contentDescription = "New group")
             }
@@ -69,13 +86,15 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding),
+                    .padding(padding)
+                    .padding(horizontal = Dimens.ScreenPadding),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "No groups yet.\nTap the + button to create one.",
                     style = MaterialTheme.typography.bodyLarge,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
                 )
             }
         } else {
@@ -105,7 +124,8 @@ fun HomeScreen(
 }
 
 /**
- * One row of the home list.
+ * One row of the home list. The Home frame shows the name and counts on the
+ * page surface, without a filled card.
  */
 @Composable
 fun GroupRow(
@@ -113,22 +133,28 @@ fun GroupRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    androidx.compose.material3.Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = Dimens.spacingSm),
+        verticalArrangement = Arrangement.spacedBy(Dimens.spacingXs)
     ) {
-        ListItem(
-            headlineContent = { Text(group.name, style = MaterialTheme.typography.titleMedium) },
-            supportingContent = {
-                Text(
-                    "${group.members.size} members · ${group.expenses.size} expenses",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
+        Text(
+            text = group.name,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = "${countLabel(group.members.size, "member")} · ${countLabel(group.expenses.size, "expense")}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
+
+private fun countLabel(count: Int, singular: String): String =
+    if (count == 1) "1 $singular" else "$count ${singular}s"
 
 @Composable
 private fun CreateGroupDialog(
@@ -139,24 +165,27 @@ private fun CreateGroupDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(
+        properties = DialogProperties(
             dismissOnBackPress = true,
             dismissOnClickOutside = true
         )
     ) {
         androidx.compose.material3.Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.85f)
-                .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large),
+            modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surface
+            color = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ) {
             Column(
                 modifier = Modifier.padding(Dimens.spacingLg),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
             ) {
-                Text("New Group", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    text = "New Group",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 TextInput(
                     label = "Group name",
                     value = name,
