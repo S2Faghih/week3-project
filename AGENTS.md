@@ -1,74 +1,157 @@
-# AGENTS.md — ExpenseSplit | کارگاه هفتهٔ سوم
+# ExpenseSplit — Week 3 Agent Instructions
 
-این راهنما برای OpenCode در ریشهٔ مخزن `week3-project` است. ExpenseSplit («تقسیم هزینه») یک اپ اندرویدی با Kotlin، Jetpack Compose و Material 3 است. جریان کاربر شامل ساخت گروه، افزودن اعضا، ثبت خرج، دیدن فهرست خرج‌ها و مشاهدهٔ تسویه بر حسب تومان است. تمرین هفتهٔ سوم تکمیل صفحهٔ گروه طبق طرح Figma و اتصال آن به داده و محاسبهٔ آمادهٔ پروژه است.
+ExpenseSplit is a Kotlin, Jetpack Compose, and Material 3 workshop app. Complete the group expense flow using the existing store, calculator, components, and design tokens. Follow the supplied Figma frames and record actual evidence of the work.
 
-## از کجا شروع کنی
+## Repository map
 
-- ابتدا `git status --short` را ببین تا تغییرات کاربر حفظ شوند. سپس `README.md`، `docs/DesignMapping.md` و فایل‌های مرتبط با درخواست را بخوان. `SETUP.md` و `HANDOFF.md` برای راه‌اندازی و معیارهای کارگاه‌اند. برای رفتار نسخهٔ موجود، کد و پیکربندی فعلی را ملاک بگیر.
-- مسیر پایهٔ کد `app/src/main/java/com/mse/expensesplit/` است. مسیرهای ستون دوم نسبت به همین پوشه‌اند.
+Kotlin source root: `app/src/main/java/com/mse/expensesplit/`.
 
-| بخش | مسیر | نقش در تمرین |
+| File or directory | Purpose |
+| --- | --- |
+| `MainActivity.kt` | Navigation from Home to `group/{groupId}`, passing the selected group ID. |
+| `ui/screens/HomeScreen.kt` | Group creation, the group list, and the reusable `GroupRow`. |
+| `ui/screens/GroupScreen.kt` | Main implementation entry point for members, expense entry, and the receipt. |
+| `data/GroupStore.kt` | Reactive, in-memory group storage and member/expense operations. |
+| `data/SettlementCalculator.kt` | Member, Expense, Balance, and Transfer models and settlement logic. |
+| `ui/components/Buttons.kt` | Existing primary and secondary buttons. |
+| `ui/components/Inputs.kt` | Existing text, number, select, and text-select inputs. |
+| `ui/theme/` | Colors, typography, shapes, and dimension tokens. |
+
+Additional paths from the repository root:
+
+- `docs/DesignMapping.md` maps Figma components and tokens to Kotlin.
+- `app/src/test/java/com/mse/expensesplit/SettlementCalculatorTest.kt` contains seven starter unit tests.
+- `README.md`, `SETUP.md`, and `HANDOFF.md` provide starter context. Confirm their claims against the current code and observed behavior.
+
+## Build and run
+
+Run commands from the repository root, beside `settings.gradle.kts`.
+
+The starter uses Android Gradle Plugin 8.7.3, Kotlin 2.0.21, and Gradle Wrapper 8.9. Use JDK 17 for Gradle and install Android SDK Platform 35. The code targets JVM 11. The minimum device API is 24 and target SDK is 35. Keep machine-specific SDK paths in `local.properties`.
+
+| Task | Windows PowerShell | Linux / macOS |
 | --- | --- | --- |
-| ورودی برنامه و ناوبری | `MainActivity.kt` | `NavHost` از `home` به `group/{groupId}` می‌رود و شناسه را به صفحهٔ گروه می‌دهد. |
-| صفحهٔ گروه | `ui/screens/GroupScreen.kt` | نقطهٔ اصلی تغییر. نسخهٔ اولیه عنوان گروه و وضعیت سادهٔ هزینه‌ها را نشان می‌دهد. |
-| صفحهٔ خانه | `ui/screens/HomeScreen.kt` | ساخت گروه با دکمهٔ +، فهرست گروه‌ها با `GroupRow` و باز کردن گروه با لمس ردیف. |
-| دادهٔ برنامه | `data/GroupStore.kt` | `Group` و دادهٔ واکنش‌پذیر در حافظه با `SnapshotStateList`. گروه جدید با فهرست خالیِ اعضا و خرج‌ها ساخته می‌شود. |
-| مدل‌ها و محاسبه | `data/SettlementCalculator.kt` | تعریف `Member`، `Expense`، `Balance` و `Transfer` و API موجود محاسبهٔ تسویه. |
-| تست‌های JVM | — | `app/src/test/java/com/mse/expensesplit/SettlementCalculatorTest.kt` از ریشهٔ مخزن. |
+| Build debug APK | `.\gradlew.bat :app:assembleDebug` | `./gradlew :app:assembleDebug` |
+| Run debug unit tests | `.\gradlew.bat :app:testDebugUnitTest` | `./gradlew :app:testDebugUnitTest` |
+| Install on a connected device | `.\gradlew.bat :app:installDebug` | `./gradlew :app:installDebug` |
 
-## فایل‌های قفل‌شدهٔ کارگاه
+- APK output: `app/build/outputs/apk/debug/app-debug.apk`.
+- Test report: `app/build/reports/tests/testDebugUnitTest/index.html`.
+- Check device availability with `adb devices`.
+- Launch with `adb shell am start -n com.mse.expensesplit/.MainActivity`. Use `adb -s SERIAL ...` when selecting a particular device.
+- On Linux/macOS, repair CRLF line endings or the executable bit of `gradlew` locally if needed. Keep environment-only changes separate from feature changes.
+- Report commands actually executed and their outcomes. Do not describe an unexecuted command as verified.
 
-فایل‌های زیر فقط برای خواندن و استفاده از API موجودند. اگر ورودی فرم نتیجهٔ غیرمنتظره می‌دهد، دادهٔ ارسالی و نگاشت شناسه‌ها را در کد صفحه بررسی کن.
+## Locked files and required reuse
 
-- `data/SettlementCalculator.kt` و تست‌های آمادهٔ آن در `app/src/test/java/com/mse/expensesplit/SettlementCalculatorTest.kt`.
-- `ui/components/Buttons.kt` و `ui/components/Inputs.kt`.
-- همهٔ فایل‌های `ui/theme/` شامل `Color.kt`، `Dimens.kt`، `Type.kt` و `Theme.kt`.
+Preserve these workshop files:
 
-## محیط، ساخت و اجرا
+- `data/SettlementCalculator.kt` and its supplied tests.
+- `ui/components/Buttons.kt` and `ui/components/Inputs.kt`.
+- All files under `ui/theme/`.
 
-از ریشهٔ مخزن، کنار `settings.gradle.kts`، دستورها را اجرا کن. پروژه یک ماژول `:app` دارد. نسخه‌ها از فایل‌های Gradle پروژه می‌آیند: AGP 8.7.3، Kotlin 2.0.21 و Gradle Wrapper 8.9. برای Gradle از JDK 17 و برای ساخت از Android SDK Platform 35 استفاده کن. هدف JVM کد پروژه 11 است. حداقل API دستگاه 24 و target SDK برابر 35 است. مسیر SDK را در Android Studio تنظیم کن تا `local.properties` مناسب دستگاه ساخته شود.
+Use the existing APIs instead of duplicating their implementations:
 
-| کار | Linux / macOS | Windows PowerShell |
-| --- | --- | --- |
-| ساخت APK دیباگ | `./gradlew :app:assembleDebug` | `.\gradlew.bat :app:assembleDebug` |
-| اجرای تست‌های واحد دیباگ | `./gradlew :app:testDebugUnitTest` | `.\gradlew.bat :app:testDebugUnitTest` |
-| نصب روی دستگاه یا شبیه‌ساز روشن | `./gradlew :app:installDebug` | `.\gradlew.bat :app:installDebug` |
+- `GroupStore.groupById`, `GroupStore.addMember`, and `GroupStore.addExpense`.
+- `SettlementCalculator.calculateTransfers`, and `calculateBalances` if required by the design.
+- `PrimaryButton`, `SecondaryButton`, `TextInput`, `NumberInput`, `SelectInput`, and `TextSelectInput` as appropriate to the design.
+- `GroupRow` for existing group rows.
+- `MaterialTheme.colorScheme`, `MaterialTheme.typography`, `MaterialTheme.shapes`, and `Dimens` for styling.
 
-- دستگاه را با `adb devices` بررسی کن. پس از نصب، از Android Studio یا با `adb shell am start -n com.mse.expensesplit/.MainActivity` اپ را باز کن. در صورت اتصال چند دستگاه، برای باز کردن اپ در دستگاه مدنظر از `adb -s SERIAL shell am start -n com.mse.expensesplit/.MainActivity` استفاده کن.
-- APK در `app/build/outputs/apk/debug/app-debug.apk` و گزارش تست در `app/build/reports/tests/testDebugUnitTest/index.html` است. مجموعهٔ پایهٔ محاسبه ۷ تست JUnit دارد.
-- اگر نسخهٔ ZIP روی Linux/macOS برای `gradlew` خطای `bad interpreter` یا `^M` می‌دهد، پایان‌خط اسکریپت را در کپی محلی به LF برگردان. برای خطای مجوز اجرا، پس از بررسی فایل از `chmod +x gradlew` استفاده کن. تغییر ناشی از محیط را وارد diff قابلیت نکن.
+Implement screen-specific multi-participant selection using Compose controls. Use the existing inputs inside screen-level wrappers when additional error messages or decoration are needed. Do not recreate the calculator, reusable input/button components, or design system.
 
-## طرح Figma و پیاده‌سازی رابط
+## Figma reference and screen flow
 
-- پیش از چیدمان، فریم مربوط به صفحهٔ گروه و وضعیت‌های فرم را از Figma MCP بخوان و نام‌ها را با `docs/DesignMapping.md` تطبیق بده. دسترسی MCP را از ریشه با `opencode mcp list` بررسی کن. اگر فریم در دسترس نبود، جزئیات نامعلوم طرح را ثبت کن و کارهایی مانند بررسی قرارداد داده یا تست پایه را پیش ببر. برای تأیید تطابق بصری به فریم یا تصویر مرجع رجوع کن.
-- از `PrimaryButton`، `SecondaryButton`، `TextInput`، `NumberInput`، `SelectInput` و در صورت نیاز طرح از `TextSelectInput` استفاده کن. `SelectInput` یک گزینهٔ متنی تحویل می‌دهد و برای انتخاب پرداخت‌کننده مناسب است. کنترل انتخاب چند شریک را طبق طرح و با اجزای فعلی Compose در سطح صفحه پیاده کن. برای انتخاب‌های هم‌نام از برچسب قابل تشخیص با نگاشت یکتا به شناسه استفاده کن.
-- رنگ، تایپوگرافی و شکل را از `MaterialTheme.colorScheme`، `MaterialTheme.typography` و `MaterialTheme.shapes` بگیر و برای فاصله و ابعاد از `Dimens` استفاده کن. رنگ HEX، اندازه‌های ثابت و توکن جدید برای بازسازی ظاهر طرح وارد نکن.
-- متن‌های جدید را با زبان طرح هماهنگ کن. اگر طرح فارسی است، خوانایی متن، اعداد و ترتیب عناصر در RTL را روی دستگاه بررسی کن. تم روشن و تیره، باز شدن منوها و دسترسی به دکمهٔ ثبت با صفحه‌کلید باز را در مسیر اصلی بررسی کن.
-- در `HANDOFF.md` مشکل دیده‌شدن گفت‌وگوی ساخت گروه در تم تیره ثبت شده است. ابتدا آن را روی نسخهٔ فعلی بازتولید کن. اگر مسیر دمو را مختل می‌کند و رفعش در دامنه است، اصلاح را در `HomeScreen.kt` با توکن‌های موجود انجام بده.
+The user supplied screenshots showing Foundations, reusable components, and complete app frames. Inspect the connected file to obtain the exact frame names and node IDs. The relevant reference states include:
 
-## قرارداد فرم، ذخیره و تسویه
+1. Empty Home.
+2. Home with the New Group dialog.
+3. Home with a group listed.
+4. Add Expense.
+5. Add Expense with validation errors.
+6. Receipt.
 
-1. گروه را با `GroupStore.groupById(groupId)` بخوان و برای شناسهٔ نامعتبر یا گروه ناموجود وضعیت مناسب نشان بده. حالت گروه بدون عضو را پوشش بده تا بتوان از مسیر عادی اپ عضو افزود. برای افزودن عضو از `GroupStore.addMember(groupId, name)` استفاده کن.
-2. فرم باید عنوان خرج، مبلغ به تومان، پرداخت‌کننده و اعضای شریک در خرج را بگیرد. پیش از ثبت، عنوان را trim کن و عنوان خالی، مبلغ خارج از دامنه یا غیرمثبت، پرداخت‌کنندهٔ نامعتبر و فهرست خالی شرکا را رد کن. مبلغ را پیش از ساخت مدل به `Long` تبدیل کن. ورودی عددی فارسی را در لایهٔ فرم بررسی و در صورت نیاز قبل از parse نرمال کن. برای خطای ورودی پیام روشن نشان بده و مقادیر فرم را برای اصلاح حفظ کن.
-3. پرداخت‌کننده و همهٔ شرکا باید عضو همان گروه باشند. برای `paidById` و `participantIds` از `Member.id` استفاده کن. شناسه‌های شریک را یکتا نگه دار و ترتیب ارسال را ثابت و قابل پیش‌بینی انتخاب کن، چون باقیماندهٔ تقسیم طبق ترتیب `participantIds` توزیع می‌شود. پرداخت‌کننده ممکن است در سهم‌بندی خرج شریک باشد یا نباشد.
-4. هنگام تأیید معتبر، یک `Expense(title, amount, paidById, participantIds)` با آرگومان‌های نام‌دار بساز و یک بار `GroupStore.addExpense(groupId, expense)` را فراخوانی کن. تغییر داده را از callback انجام بده تا بازترکیب Compose باعث ثبت دوباره نشود. پس از ثبت موفق، فرم را پاک یا بسته و فهرست را از دادهٔ جدید گروه نمایش بده. پیش‌نویس فرم و دادهٔ ذخیره‌شده را جدا نگه دار.
-5. نتیجهٔ تسویه را با `SettlementCalculator.calculateTransfers(group.members, group.expenses)` به دست بیاور. اگر طرح ماندهٔ اعضا را هم دارد، از `calculateBalances(group.members, group.expenses)` استفاده کن. هر انتقال را با نام عضو متناظر با `fromId`، نام عضو متناظر با `toId` و مبلغ به تومان نمایش بده. برای گروه بدون خرج و گروهی که انتقالی ندارد، وضعیت مناسب همان حالت را نشان بده.
-6. خواندن تازهٔ گروه از Store مبنای فهرست و تسویه باشد. Store فقط در حافظهٔ فرایند است. برای تمرین همین ساختار را حفظ کن و محاسبهٔ سهم یا الگوریتم تسویه را در UI بازنویسی نکن.
+Use Figma MCP to inspect these frames and map their components through `docs/DesignMapping.md`. A frame link includes its child elements. Discover relevant frame IDs from the file or page structure before requesting additional links. The user does not need to supply a separate link for every component.
 
-## معیار پذیرش و دمو
+Match the existing frames' layout, colors, spacing, typography, navigation, and validation states. Preserve the Add Expense and Receipt flow shown in the reference. Do not replace it with a different navigation pattern or introduce arbitrary visual changes. Report design details that remain unknown.
 
-- از مسیر عادی اپ یک گروه بساز، آن را از خانه باز کن و سه عضو «سارا»، «علی» و «نیما» اضافه کن. خرج «تاکسی» به مبلغ ۹۰٬۰۰۰ تومان را با پرداخت‌کنندهٔ سارا و مشارکت هر سه ثبت کن.
-- «تاکسی» باید بلافاصله در فهرست نمایش داده شود. تسویه باید «علی به سارا ۳۰٬۰۰۰ تومان» و «نیما به سارا ۳۰٬۰۰۰ تومان» را نشان دهد. اگر مانده‌ها نمایش داده می‌شوند، مقادیر مورد انتظار سارا ‎+۶۰٬۰۰۰، علی ‎−۳۰٬۰۰۰ و نیما ‎−۳۰٬۰۰۰ تومان است.
-- یک بار ثبت نامعتبر را بررسی کن. با عنوان خالی، مبلغ صفر یا نبود شریک نباید ردیف جدید ساخته شود. ثبت معتبر بعدی باید فقط یک ردیف اضافه کند و تسویه را به‌روز کند. پس از بازگشت به خانه و باز کردن همان گروه در همان اجرای اپ، داده‌ها باید قابل مشاهده باشند.
-- ساخت دیباگ و ۷ تست موجود را اجرا کن. جریان کامل را روی شبیه‌ساز یا دستگاه بررسی کن. برای ارزیابی ظاهر و ثبت شواهد از Android Emulator MCP در صورت اتصال استفاده کن. اگر فقط Android Studio یا ADB در دسترس است، روش واقعی بررسی را گزارش کن.
-- ویدئوی دمو باید ساخت گروه، افزودن اعضا، ثبت خرج، ظاهر شدن آن در فهرست و نتیجهٔ عددی تسویه را نشان دهد. مستندات کارگاه استفاده از Android Emulator MCP برای ضبط دمو را امتیازی می‌دانند.
+If a frame is unavailable, state which details could not be inspected and continue independent work such as verifying data contracts or running baseline tests. Claim visual fidelity only after comparison with the actual frame or supplied screenshot.
 
-## شیوهٔ همکاری با OpenCode
+AGENTS.md is written in English. App labels and content should follow the supplied design. Check Persian names, numbers, and RTL behavior where applicable.
 
-- **Observe:** درخواست، کد فعلی، وضعیت Git و فریم مرتبط Figma را بررسی کن. اگر تغییر قابل مشاهده است، وضعیت فعلی را روی شبیه‌ساز ببین.
-- **Decide:** تغییر را به گام‌های قابل بررسی تقسیم کن. ابتدا فرم و حالت رابط، سپس اتصال Store و سپس فهرست و تسویه. برای هر گام مسیر فایل، API موجود و نتیجهٔ مورد انتظار را مشخص کن.
-- **Act:** تغییر را با کمترین دامنهٔ لازم و به سبک Kotlin و Compose پروژه انجام بده. از اجزا و توکن‌های آماده استفاده کن. برای این تمرین تغییر معماری، دیتابیس، وابستگی جدید و ارتقای Gradle را وارد کار نکن.
-- **Review:** diff را با درخواست، طرح و فهرست فایل‌های قفل‌شده تطبیق بده. در پایان، فایل‌های تغییرکرده، دستورهایی که واقعاً اجرا شدند، نتیجهٔ تست‌ها و موارد بررسی‌نشده را گزارش کن. بازتاب کارگاه را در چهار بخش Observe / Decide / Act / Review بر اساس شواهد واقعی بنویس.
-- فایل‌های محلی و تولیدی مانند `local.properties`، `.gradle/`، `.kotlin/` و `app/build/` را وارد تغییر قابلیت یا commit نکن. commit یا push فقط در صورت درخواست کاربر انجام شود.
+## Form and data behavior
 
-مراجع ابزار و محیط: [OpenCode Instructions](https://opencode.ai/docs/instructions) · [OpenCode MCP](https://opencode.ai/docs/mcp-servers) · [Android Gradle Plugin 8.7](https://developer.android.com/build/releases/agp-8-7-0-release-notes)
+- Resolve the open group through its navigation ID. Handle a missing group gracefully.
+- A new group has no members or expenses. Allow member creation through the normal UI using `GroupStore.addMember(groupId, name)`.
+- Trim member names. For a blank name, show an error beside the member field and add no member.
+- Collect an expense title, whole-toman amount, payer, and at least one participant.
+- Trim the title and reject a blank title. Parse the amount safely as `Long` and reject invalid, out-of-range, zero, or negative amounts. Normalize supported Persian or Arabic decimal digits before parsing as needed.
+- The payer and all participants must belong to the open group. Store `Member.id` values rather than member names. Disambiguate duplicate display names with stable ID mappings.
+- Keep payer selection independent of participant selection. A payer may participate in an expense or pay only for other members.
+- Keep participant IDs unique and in a deterministic order, preferably group member order. The calculator distributes remaining whole tomans according to participant order.
+- Show a clear error beside each invalid input. Preserve other draft values and add no expense until the form is valid.
+- On a valid submit, construct `Expense` with named arguments and call `GroupStore.addExpense(groupId, expense)` exactly once from the event callback. Recomposition must not submit data.
+- Clear or close the draft after successful submission and render updated group data from the store.
+- The receipt must show recorded expenses, the group total, and transfers using member names and amounts in tomans.
+- Obtain transfers from `SettlementCalculator.calculateTransfers(group.members, group.expenses)`. Do not implement splitting or settlement in the screen.
+- Distinguish an empty expense list from a nonempty receipt with no outstanding transfers.
+- Returning to Home and reopening the same group within the running app must retain members and expenses. The store is intentionally in memory and resets when its process ends.
+
+## Acceptance checks
+
+Use separate groups for these split scenarios:
+
+| Scenario | Payer | Participants | Expected transfers |
+| --- | --- | --- | --- |
+| Taxi, 90,000 tomans | Sara | Sara, Ali, Nima | Ali pays Sara 30,000; Nima pays Sara 30,000. |
+| Shared supplies, 90,000 tomans | Sara | Ali, Nima | Ali pays Sara 45,000; Nima pays Sara 45,000. |
+
+Also check:
+
+- Group creation and the empty group receipt.
+- Blank member name validation.
+- Blank title, zero amount, missing payer, and no selected participants. Invalid submission adds no receipt entry and retains the draft.
+- One valid submit adds exactly one expense and updates the total and settlement.
+- Returning to Home and reopening the same group retains its data during the same app session.
+- An expense shared only by its payer produces no transfer.
+- Both split scenarios still pass after a related fix.
+- All seven supplied calculator tests pass and the debug APK builds.
+
+Review light and dark themes, RTL, a narrow screen or large text, dropdowns, and access to Save with the keyboard open. Check a field label or focus order with TalkBack. Record one visual observation and one verified behavior.
+
+The starter handoff mentions a dark-theme group-dialog issue. Reproduce it on the current app before deciding whether a scoped fix in `HomeScreen.kt` is needed. Use existing theme tokens.
+
+## Workshop workflow
+
+1. Observe the current request, `git status --short`, relevant code, and Figma frames. Preserve existing user changes.
+2. Before feature edits, propose a short plan listing affected files, reusable APIs/components, reference frames, and a device check for each step. Wait for the user's approval. The user should inspect one named file and verify a claim in the plan.
+3. Implement the approved form, store integration, expense list, and receipt in reviewable steps. Avoid unrelated architecture, database, dependency, or Gradle upgrades.
+4. Review the diff against the design, acceptance criteria, and locked-file list. Report actual build, test, and device results and any checks still pending.
+5. For a failed scenario, record expected and actual transfers, inspect `paidById` and `participantIds`, make a small cause-specific correction, and repeat the same scenario and the other split scenario. If both already pass, record the evidence and one remaining case to test.
+6. Record a user decision and its evidence for the Observe / Decide / Act / Review reflection.
+
+After preparing this guide, use a fresh agent session to demonstrate that it was loaded by stating the build/test command and one project rule before feature edits.
+
+## Demo and submission
+
+The demo video is required and must be recorded by the agent from the running app on an emulator or device. ADB recording is permitted. Select the intended device explicitly when more than one is connected.
+
+The demo must show group creation, adding Sara/Ali/Nima, an incomplete submission with visible errors and an empty receipt, then a 90,000-toman taxi expense paid by Sara and shared by all three. Show the recorded expense, the 90,000 total, and the two 30,000-toman transfers to Sara.
+
+The user must push the final code and `AGENTS.md` to their public fork. The submission archive is `Week3_{STUDENT_NUMBER}.zip` and contains:
+
+- `transcript.md`: actual Markdown exports of the OpenCode conversations for this exercise, in chronological order.
+- `repo.txt`: only the public fork URL.
+- `app-debug.apk`: the APK built from the project.
+- `demo.mp4`: the agent-recorded demo.
+
+Use confirmed student and repository details. Report evidence truthfully. Do not fabricate conversations, successful runs, or recordings.
+
+## Collaboration and usage limits
+
+- Keep explanations and final reports concise and specific to the current step.
+- Read only relevant files and Figma resources. Reuse inspected frame structures instead of fetching the same information repeatedly.
+- Do not spawn subagents for this exercise.
+- If dependency downloads or tool connections fail, report the primary error and a proposed next action. Do not enter repeated retry loops.
+- Keep `local.properties`, `.gradle/`, `.kotlin/`, build outputs, credentials, recordings, and transcripts out of feature commits.
+- Commit or push only when the user explicitly requests it.
